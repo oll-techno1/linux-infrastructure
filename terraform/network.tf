@@ -3,7 +3,7 @@ data "aws_availability_zones" "available" {
 }
 
 resource "aws_subnet" "public" {
-  ipv6_cidr_block                 = cidrsubnet(aws_vpc.main.ipv6_cidr_block, 8, 0)
+  ipv6_cidr_block                 = cidrsubnet(aws_vpc.main.ipv6_cidr_block, 16, 0)
   assign_ipv6_address_on_creation = true
   vpc_id                          = aws_vpc.main.id
   cidr_block                      = "10.30.1.0/24"
@@ -16,7 +16,7 @@ resource "aws_subnet" "public" {
 }
 
 resource "aws_subnet" "private" {
-  ipv6_cidr_block                 = cidrsubnet(aws_vpc.main.ipv6_cidr_block, 8, 1)
+  ipv6_cidr_block                 = cidrsubnet(aws_vpc.main.ipv6_cidr_block, 16, 1)
   assign_ipv6_address_on_creation = true
   vpc_id                          = aws_vpc.main.id
   cidr_block                      = "10.30.2.0/24"

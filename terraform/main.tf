@@ -3,10 +3,15 @@ provider "aws" {
 }
 
 resource "aws_vpc" "main" {
-  assign_generated_ipv6_cidr_block = true
-  cidr_block                       = "10.30.0.0/16"
-  enable_dns_support               = true
-  enable_dns_hostnames             = true
+  cidr_block           = "10.30.0.0/16"
+  ipv6_ipam_pool_id    = aws_vpc_ipam_pool.private_ipv6.id
+  ipv6_netmask_length  = 48
+  enable_dns_support   = true
+  enable_dns_hostnames = true
+
+  depends_on = [
+    aws_vpc_ipam_pool_cidr.private_ipv6
+  ]
 
   tags = {
     Name = "linux-infrastructure-vpc"
