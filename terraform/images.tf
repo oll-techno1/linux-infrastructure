@@ -24,7 +24,7 @@ data "aws_ami" "rocky" {
 
   filter {
     name   = "name"
-    values = ["Rocky-9-EC2-Base-9.*-x86_64*"]
+    values = ["Rocky-9-EC2-Base-9.*.*"]
   }
 
   filter {

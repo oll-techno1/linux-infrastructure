@@ -1,0 +1,6 @@
+---
+- name: Configure all infrastructure servers
+  hosts: all
+  become: true
+  roles:
+    - common

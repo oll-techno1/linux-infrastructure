@@ -135,7 +135,13 @@ resource "aws_security_group" "db" {
     security_groups = [aws_security_group.app.id]
   }
 
-  egress = []
+  egress {
+    description = "Send logs to collector"
+    from_port   = 6514
+    to_port     = 6514
+    protocol    = "tcp"
+    cidr_blocks = ["10.30.2.20/32"]
+  }
 
   tags = {
     Name = "linux-infrastructure-db"

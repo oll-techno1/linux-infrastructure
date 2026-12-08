@@ -1,0 +1,5 @@
+---
+- name: Set system timezone
+  ansible.builtin.command:
+    cmd: timedatectl set-timezone {{ system_timezone }}
+  when: ansible_date_time.tz != system_timezone

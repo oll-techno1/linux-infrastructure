@@ -1,0 +1,8 @@
+---
+ansible_become: true
+ansible_become_method: sudo
+
+project_name: linux-infrastructure
+admin_user: admin
+
+log_collector_port: 6514
