@@ -1,0 +1,27 @@
+---
+- name: Check that nftables configuration exists
+  ansible.builtin.stat:
+    path: /etc/nftables.conf
+  register: nftables_config_file
+
+- name: Require nftables configuration
+  ansible.builtin.assert:
+    that:
+      - nftables_config_file.stat.exists
+    fail_msg: "The nftables configuration is missing."
+
+- name: Validate nftables configuration syntax
+  ansible.builtin.command:
+    cmd: nft -c -f /etc/nftables.conf
+  changed_when: false
+
+- name: Ensure nftables service is enabled and running
+  ansible.builtin.service:
+    name: nftables
+    enabled: true
+    state: started
+
+- name: Verify active nftables ruleset
+  ansible.builtin.command:
+    cmd: nft list ruleset
+  changed_when: false
