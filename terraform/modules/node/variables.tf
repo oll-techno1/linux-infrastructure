@@ -41,3 +41,8 @@ variable "key_name" {
 variable "user_data" {
   type = string
 }
+
+variable "ipv6_address" {
+  description = "Fixed private IPv6 address assigned to this node"
+  type        = string
+}

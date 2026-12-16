@@ -9,3 +9,7 @@ output "private_ip" {
 output "public_ip" {
   value = aws_instance.this.public_ip
 }
+
+output "ipv6_addresses" {
+  value = aws_instance.this.ipv6_addresses
+}

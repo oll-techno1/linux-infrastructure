@@ -29,8 +29,9 @@ locals {
       security_groups = [
         aws_security_group.bastion.id
       ]
-      private_ip = "10.30.1.10"
-      public_ip  = true
+      private_ip   = "10.30.1.10"
+      ipv6_address = "fd80:30:0:0::10"
+      public_ip    = true
     }
 
     app = {
@@ -42,8 +43,9 @@ locals {
       security_groups = [
         aws_security_group.app.id
       ]
-      private_ip = "10.30.1.20"
-      public_ip  = true
+      private_ip   = "10.30.1.20"
+      ipv6_address = "fd80:30:0:0::20"
+      public_ip    = true
     }
 
     db = {
@@ -55,8 +57,9 @@ locals {
       security_groups = [
         aws_security_group.db.id
       ]
-      private_ip = "10.30.2.10"
-      public_ip  = false
+      private_ip   = "10.30.2.10"
+      ipv6_address = "fd80:30:1:0::10"
+      public_ip    = false
     }
 
     logs = {
@@ -68,8 +71,9 @@ locals {
       security_groups = [
         aws_security_group.logs.id
       ]
-      private_ip = "10.30.2.20"
-      public_ip  = false
+      private_ip   = "10.30.2.20"
+      ipv6_address = "fd80:30:1:0::20"
+      public_ip    = false
     }
   }
 }
@@ -86,6 +90,7 @@ module "node" {
   subnet_id          = each.value.subnet_id
   security_group_ids = each.value.security_groups
   private_ip         = each.value.private_ip
+  ipv6_address       = each.value.ipv6_address
   public_ip          = each.value.public_ip
   key_name           = aws_key_pair.project.key_name
   user_data = templatefile("${path.module}/templates/cloud-init.yaml.tftpl", {
@@ -94,6 +99,12 @@ module "node" {
     public_key  = var.public_key
     nftables_config = templatefile("${path.module}/templates/nftables-${each.key}.conf", {
       mgmt_cidr = var.mgmt_cidr
+      nodes = {
+        for name, node in local.nodes : name => {
+          private_ip   = node.private_ip
+          ipv6_address = node.ipv6_address
+        }
+      }
     })
   })
 }

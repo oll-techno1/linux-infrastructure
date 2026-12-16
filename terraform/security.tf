@@ -12,11 +12,12 @@ resource "aws_security_group" "bastion" {
   }
 
   egress {
-    description = "Private network traffic"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["10.30.0.0/16"]
+    description      = "Private network traffic"
+    from_port        = 0
+    to_port          = 0
+    protocol         = "-1"
+    cidr_blocks      = ["10.30.0.0/16"]
+    ipv6_cidr_blocks = ["fd80:30::/48"]
   }
 
   egress {
@@ -86,11 +87,12 @@ resource "aws_security_group" "app" {
   }
 
   egress {
-    description = "Private network traffic"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["10.30.0.0/16"]
+    description      = "Private network traffic"
+    from_port        = 0
+    to_port          = 0
+    protocol         = "-1"
+    cidr_blocks      = ["10.30.0.0/16"]
+    ipv6_cidr_blocks = ["fd80:30::/48"]
   }
 
   egress {
@@ -136,11 +138,12 @@ resource "aws_security_group" "db" {
   }
 
   egress {
-    description = "Send logs to collector"
-    from_port   = 6514
-    to_port     = 6514
-    protocol    = "tcp"
-    cidr_blocks = ["10.30.2.20/32"]
+    description      = "Send logs to collector"
+    from_port        = 6514
+    to_port          = 6514
+    protocol         = "tcp"
+    cidr_blocks      = ["10.30.2.20/32"]
+    ipv6_cidr_blocks = ["fd80:30:1:0::20/128"]
   }
 
   tags = {
@@ -186,11 +189,12 @@ resource "aws_security_group" "logs" {
   }
 
   egress {
-    description = "Private network traffic only"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["10.30.0.0/16"]
+    description      = "Private network traffic only"
+    from_port        = 0
+    to_port          = 0
+    protocol         = "-1"
+    cidr_blocks      = ["10.30.0.0/16"]
+    ipv6_cidr_blocks = ["fd80:30::/48"]
   }
 
   tags = {
