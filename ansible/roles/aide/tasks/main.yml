@@ -1,0 +1,64 @@
+---
+- name: Install AIDE on Ubuntu
+  ansible.builtin.package:
+    name:
+      - aide
+      - aide-common
+    state: present
+  when: ansible_facts.os_family == "Debian"
+
+- name: Install AIDE on Rocky
+  ansible.builtin.package:
+    name: aide
+    state: present
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Check for existing Ubuntu AIDE database
+  ansible.builtin.stat:
+    path: /var/lib/aide/aide.db
+  register: aide_ubuntu_db
+  when: ansible_facts.os_family == "Debian"
+
+- name: Initialize Ubuntu AIDE database
+  ansible.builtin.command:
+    cmd: aideinit --yes
+  when:
+    - ansible_facts.os_family == "Debian"
+    - not aide_ubuntu_db.stat.exists
+
+- name: Activate Ubuntu AIDE database
+  ansible.builtin.copy:
+    src: /var/lib/aide/aide.db.new
+    dest: /var/lib/aide/aide.db
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0600'
+  when:
+    - ansible_facts.os_family == "Debian"
+    - not aide_ubuntu_db.stat.exists
+
+- name: Check for existing Rocky AIDE database
+  ansible.builtin.stat:
+    path: /var/lib/aide/aide.db.gz
+  register: aide_rocky_db
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Initialize Rocky AIDE database
+  ansible.builtin.command:
+    cmd: aide --init
+  when:
+    - ansible_facts.os_family == "RedHat"
+    - not aide_rocky_db.stat.exists
+
+- name: Activate Rocky AIDE database
+  ansible.builtin.copy:
+    src: /var/lib/aide/aide.db.new.gz
+    dest: /var/lib/aide/aide.db.gz
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0600'
+  when:
+    - ansible_facts.os_family == "RedHat"
+    - not aide_rocky_db.stat.exists

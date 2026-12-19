@@ -1,0 +1,28 @@
+---
+- name: Install auditd
+  ansible.builtin.package:
+    name: "{{ 'auditd' if ansible_facts.os_family == 'Debian' else 'audit' }}"
+    state: present
+
+- name: Configure security audit rules
+  ansible.builtin.copy:
+    dest: /etc/audit/rules.d/50-linux-infrastructure.rules
+    owner: root
+    group: root
+    mode: '0640'
+    content: |
+      -w /etc/passwd -p wa -k identity
+      -w /etc/group -p wa -k identity
+      -w /etc/shadow -p wa -k identity
+      -w /etc/sudoers -p wa -k privilege
+      -w /etc/sudoers.d/ -p wa -k privilege
+      -w /etc/ssh/ -p wa -k ssh_config
+      -w /etc/nftables.conf -p wa -k firewall
+      -w /etc/audit/ -p wa -k audit_config
+  notify: Reload audit rules
+
+- name: Ensure auditd is enabled and running
+  ansible.builtin.service:
+    name: auditd
+    enabled: true
+    state: started
