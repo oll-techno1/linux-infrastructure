@@ -8,3 +8,4 @@
     - firewall
     - auditd
     - aide
+    - mandatory_access

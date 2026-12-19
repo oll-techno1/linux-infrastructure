@@ -1,0 +1,45 @@
+---
+- name: Install AppArmor packages on Ubuntu
+  ansible.builtin.package:
+    name:
+      - apparmor
+      - apparmor-utils
+    state: present
+  when: ansible_facts.distribution == "Ubuntu"
+
+- name: Enable AppArmor on Ubuntu
+  ansible.builtin.service:
+    name: apparmor
+    enabled: true
+    state: started
+  when: ansible_facts.distribution == "Ubuntu"
+
+- name: Check AppArmor status on Ubuntu
+  ansible.builtin.command:
+    cmd: aa-enabled
+  changed_when: false
+  when: ansible_facts.distribution == "Ubuntu"
+
+- name: Install SELinux management tools on Rocky
+  ansible.builtin.package:
+    name:
+      - policycoreutils
+      - policycoreutils-python-utils
+      - selinux-policy
+      - selinux-policy-targeted
+    state: present
+  when: ansible_facts.distribution == "Rocky"
+
+- name: Configure SELinux enforcing mode on Rocky
+  ansible.posix.selinux:
+    policy: targeted
+    state: enforcing
+  when: ansible_facts.distribution == "Rocky"
+
+- name: Verify SELinux enforcing mode on Rocky
+  ansible.builtin.command:
+    cmd: getenforce
+  register: selinux_status
+  changed_when: false
+  failed_when: selinux_status.stdout != "Enforcing"
+  when: ansible_facts.distribution == "Rocky"
