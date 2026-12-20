@@ -1,0 +1,57 @@
+---
+- name: Configure automatic security updates on Ubuntu
+  when: ansible_facts.os_family == "Debian"
+  block:
+    - name: Install unattended-upgrades
+      ansible.builtin.apt:
+        name: unattended-upgrades
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Enable automatic package updates
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+
+    - name: Restrict unattended upgrades to security repository
+      ansible.builtin.copy:
+        src: 52-unattended-upgrades-security
+        dest: /etc/apt/apt.conf.d/52-unattended-upgrades-security
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Enable unattended security upgrades
+      ansible.builtin.systemd:
+        name: apt-daily-upgrade.timer
+        enabled: true
+        state: started
+
+- name: Configure automatic security updates on Rocky Linux
+  when: ansible_facts.os_family == "RedHat"
+  block:
+    - name: Install dnf-automatic
+      ansible.builtin.dnf:
+        name: dnf-automatic
+        state: present
+
+    - name: Configure automatic security updates
+      ansible.builtin.lineinfile:
+        path: /etc/dnf/automatic.conf
+        regexp: '^{{ item.key }}'
+        line: '{{ item.key }} = {{ item.value }}'
+      loop:
+        - { key: 'upgrade_type', value: 'security' }
+        - { key: 'apply_updates', value: 'yes' }
+
+    - name: Enable automatic security update timer
+      ansible.builtin.systemd:
+        name: dnf-automatic.timer
+        enabled: true
+        state: started

@@ -9,3 +9,9 @@
     - auditd
     - aide
     - mandatory_access
+
+- name: Configure automatic security updates on public servers
+  hosts: bastion:app
+  become: true
+  roles:
+    - security_updates
