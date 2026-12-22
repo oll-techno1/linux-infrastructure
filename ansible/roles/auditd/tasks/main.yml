@@ -16,6 +16,7 @@
       -w /etc/shadow -p wa -k identity
       -w /etc/sudoers -p wa -k privilege
       -w /etc/sudoers.d/ -p wa -k privilege
+      -w /usr/bin/sudo -p x -k sudo_execution
       -w /etc/ssh/ -p wa -k ssh_config
       -w /etc/nftables.conf -p wa -k firewall
       -w /etc/audit/ -p wa -k audit_config
