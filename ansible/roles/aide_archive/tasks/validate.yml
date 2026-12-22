@@ -1,0 +1,20 @@
+---
+- name: Check fetched AIDE database files on controller
+  ansible.builtin.stat:
+    path: "/tmp/linux-infrastructure-aide/{{ item.host }}{{ item.extension }}"
+  delegate_to: localhost
+  become: false
+  register: aide_archive_files
+  loop:
+    - { host: bastion-01, extension: ".db" }
+    - { host: app-01, extension: ".db" }
+    - { host: db-01, extension: ".db.gz" }
+    - { host: logs-01, extension: ".db.gz" }
+
+- name: Require all AIDE database files to exist and be non-empty
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.size | int > 0
+    fail_msg: "AIDE database is missing or empty: {{ item.item.host }}"
+  loop: "{{ aide_archive_files.results }}"

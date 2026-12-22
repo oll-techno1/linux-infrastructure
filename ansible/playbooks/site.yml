@@ -15,3 +15,41 @@
   become: true
   roles:
     - security_updates
+
+- name: Fetch AIDE databases from all infrastructure servers
+  hosts: all
+  become: true
+  tasks:
+    - name: Fetch AIDE database files
+      ansible.builtin.import_tasks: ../roles/aide_archive/tasks/fetch.yml
+
+- name: Validate fetched AIDE databases
+  hosts: localhost
+  connection: local
+  become: false
+  tasks:
+    - name: Validate all staged AIDE database files
+      ansible.builtin.import_tasks: ../roles/aide_archive/tasks/validate.yml
+
+- name: Archive AIDE databases on logs server
+  hosts: logs
+  become: true
+  roles:
+    - aide_archive
+
+- name: Archive logs server AIDE database on bastion
+  hosts: bastion
+  become: true
+  tasks:
+    - name: Store logs server AIDE database off-node
+      ansible.builtin.import_tasks: ../roles/aide_archive/tasks/bastion.yml
+
+- name: Clean up AIDE staging files on controller
+  hosts: localhost
+  connection: local
+  become: false
+  tasks:
+    - name: Remove temporary AIDE staging directory
+      ansible.builtin.file:
+        path: /tmp/linux-infrastructure-aide
+        state: absent

@@ -1,0 +1,16 @@
+---
+- name: Create temporary AIDE staging directory on controller
+  ansible.builtin.file:
+    path: /tmp/linux-infrastructure-aide
+    state: directory
+    mode: '0700'
+  delegate_to: localhost
+  become: false
+  run_once: true
+
+- name: Fetch AIDE database from each server
+  ansible.builtin.fetch:
+    src: "{{ '/var/lib/aide/aide.db' if ansible_facts.os_family == 'Debian' else '/var/lib/aide/aide.db.gz' }}"
+    dest: "/tmp/linux-infrastructure-aide/{{ inventory_hostname }}{{ '.db' if ansible_facts.os_family == 'Debian' else '.db.gz' }}"
+    flat: true
+  become: true

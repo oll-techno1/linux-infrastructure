@@ -1,0 +1,32 @@
+---
+- name: Create AIDE archive root directory
+  ansible.builtin.file:
+    path: /var/lib/aide-archive
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Create per-host AIDE archive directories
+  ansible.builtin.file:
+    path: "/var/lib/aide-archive/{{ item.host }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+  loop:
+    - { host: bastion-01, extension: ".db" }
+    - { host: app-01, extension: ".db" }
+    - { host: db-01, extension: ".db.gz" }
+
+- name: Copy fetched AIDE databases into logs archive
+  ansible.builtin.copy:
+    src: "/tmp/linux-infrastructure-aide/{{ item.host }}{{ item.extension }}"
+    dest: "/var/lib/aide-archive/{{ item.host }}/aide{{ item.extension }}"
+    owner: root
+    group: root
+    mode: '0600'
+  loop:
+    - { host: bastion-01, extension: ".db" }
+    - { host: app-01, extension: ".db" }
+    - { host: db-01, extension: ".db.gz" }
