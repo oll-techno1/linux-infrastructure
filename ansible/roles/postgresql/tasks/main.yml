@@ -1,0 +1,34 @@
+---
+- name: Install PostgreSQL server
+  ansible.builtin.dnf:
+    name: postgresql-server
+    state: present
+
+- name: Initialize PostgreSQL database
+  ansible.builtin.command:
+    cmd: postgresql-setup --initdb
+    creates: /var/lib/pgsql/data/PG_VERSION
+
+- name: Configure PostgreSQL to listen on private interfaces
+  ansible.builtin.lineinfile:
+    path: /var/lib/pgsql/data/postgresql.conf
+    regexp: '^#?listen_addresses\s*='
+    line: "listen_addresses = '10.30.2.10'"
+
+- name: Allow application server to connect
+  ansible.builtin.blockinfile:
+    path: /var/lib/pgsql/data/pg_hba.conf
+    marker: "# {mark} LINUX INFRASTRUCTURE APP ACCESS"
+    block: |
+      host    all    all    10.30.1.20/32    scram-sha-256
+
+- name: Enable PostgreSQL
+  ansible.builtin.service:
+    name: postgresql
+    enabled: true
+    state: started
+
+- name: Verify PostgreSQL is accepting connections locally
+  ansible.builtin.command:
+    cmd: pg_isready -h 10.30.2.10
+  changed_when: false
