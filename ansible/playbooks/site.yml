@@ -53,3 +53,9 @@
       ansible.builtin.file:
         path: /tmp/linux-infrastructure-aide
         state: absent
+
+- name: Configure the application web server
+  hosts: app
+  become: true
+  roles:
+    - web
