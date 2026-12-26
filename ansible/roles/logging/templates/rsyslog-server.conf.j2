@@ -1,0 +1,39 @@
+module(load="imtcp")
+module(load="gtls")
+
+global(
+  DefaultNetstreamDriver="gtls"
+  DefaultNetstreamDriverCAFile="/etc/rsyslog.d/tls/ca.crt"
+  DefaultNetstreamDriverCertFile="/etc/rsyslog.d/tls/logs-01.crt"
+  DefaultNetstreamDriverKeyFile="/etc/rsyslog.d/tls/logs-01.key"
+)
+
+template(
+  name="RemoteHostLog"
+  type="string"
+  string="/var/log/remote/%HOSTNAME:::secpath-replace%/%PROGRAMNAME:::secpath-replace%.log"
+)
+
+ruleset(name="remote") {
+  action(
+    type="omfile"
+    dynaFile="RemoteHostLog"
+    createDirs="on"
+    dirCreateMode="0750"
+    fileCreateMode="0640"
+  )
+}
+
+input(
+  type="imtcp"
+  port="6514"
+  ruleset="remote"
+  StreamDriver.Name="gtls"
+  StreamDriver.Mode="1"
+  StreamDriver.AuthMode="x509/name"
+  PermittedPeer=[
+    "bastion-01.internal",
+    "app-01.internal",
+    "db-01.internal"
+  ]
+)

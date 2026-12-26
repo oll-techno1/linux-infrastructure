@@ -1,3 +1,6 @@
 aws_region = "eu-north-1"
 mgmt_cidr  = "YOUR_PUBLIC_IP/32"
 public_key = "YOUR_SSH_PUBLIC_KEY"
+
+# Optional: set this to the Rocky Linux 9 AMI ID built with Packer.
+rocky_custom_ami_id = null

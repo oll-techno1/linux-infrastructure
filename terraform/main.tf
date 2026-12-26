@@ -51,7 +51,7 @@ locals {
     db = {
       hostname      = "db-01"
       role          = "db"
-      ami_id        = data.aws_ami.rocky.id
+      ami_id        = coalesce(var.rocky_custom_ami_id, data.aws_ami.rocky.id)
       instance_type = "t3.micro"
       subnet_id     = aws_subnet.private.id
       security_groups = [
@@ -65,7 +65,7 @@ locals {
     logs = {
       hostname      = "logs-01"
       role          = "logs"
-      ami_id        = data.aws_ami.rocky.id
+      ami_id        = coalesce(var.rocky_custom_ami_id, data.aws_ami.rocky.id)
       instance_type = "t3.micro"
       subnet_id     = aws_subnet.private.id
       security_groups = [

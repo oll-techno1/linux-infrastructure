@@ -1,7 +1,9 @@
 ---
-- name: Install PostgreSQL server
+- name: Install PostgreSQL server and SSH client
   ansible.builtin.dnf:
-    name: postgresql-server
+    name:
+      - postgresql-server
+      - openssh-clients
     state: present
 
 - name: Initialize PostgreSQL database
@@ -14,6 +16,7 @@
     path: /var/lib/pgsql/data/postgresql.conf
     regexp: '^#?listen_addresses\s*='
     line: "listen_addresses = '10.30.2.10'"
+  notify: Restart PostgreSQL
 
 - name: Allow application server to connect
   ansible.builtin.blockinfile:
@@ -21,6 +24,7 @@
     marker: "# {mark} LINUX INFRASTRUCTURE APP ACCESS"
     block: |
       host    all    all    10.30.1.20/32    scram-sha-256
+  notify: Restart PostgreSQL
 
 - name: Enable PostgreSQL
   ansible.builtin.service:
@@ -32,3 +36,6 @@
   ansible.builtin.command:
     cmd: pg_isready -h 10.30.2.10
   changed_when: false
+
+- name: Configure PostgreSQL backup SSH key
+  ansible.builtin.import_tasks: backup_key.yml

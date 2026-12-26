@@ -6,6 +6,9 @@
     update_cache: true
     cache_valid_time: 3600
 
+- name: Generate and install application TLS certificates
+  ansible.builtin.import_tasks: certificates.yml
+
 - name: Install project web page
   ansible.builtin.copy:
     src: index.html
@@ -14,7 +17,7 @@
     group: root
     mode: '0644'
 
-- name: Configure Nginx web server
+- name: Configure Nginx HTTPS web server
   ansible.builtin.copy:
     dest: /etc/nginx/sites-available/default
     owner: root
@@ -24,20 +27,48 @@
       server {
           listen 80 default_server;
           listen [::]:80 default_server;
-          server_name _;
+          server_name app-01.internal app-01;
+          return 301 https://$host$request_uri;
+      }
+
+      server {
+          listen 443 ssl default_server;
+          listen [::]:443 ssl default_server;
+          server_name app-01.internal app-01;
+
           root /var/www/html;
           index index.html;
+
+          ssl_certificate /etc/nginx/ssl/app-01.crt;
+          ssl_certificate_key /etc/nginx/ssl/app-01.key;
+          ssl_protocols TLSv1.2 TLSv1.3;
+          ssl_session_tickets off;
+
+          server_tokens off;
+
+          add_header X-Content-Type-Options nosniff always;
+          add_header X-Frame-Options DENY always;
+          add_header Referrer-Policy no-referrer always;
 
           location / {
               try_files $uri $uri/ =404;
           }
-
-          server_tokens off;
       }
   notify: Restart Nginx
+
+- name: Validate Nginx configuration
+  ansible.builtin.command:
+    cmd: nginx -t
+  changed_when: false
+
+- name: Apply Nginx systemd hardening
+  ansible.builtin.import_tasks: systemd.yml
 
 - name: Enable and start Nginx
   ansible.builtin.service:
     name: nginx
     enabled: true
     state: started
+
+- name: Verify application TLS certificate
+  ansible.builtin.import_tasks: verify.yml

@@ -1,0 +1,2 @@
+[rocky_image_builder]
+rocky-builder ansible_host=REPLACE_WITH_BUILDER_IP ansible_user=rocky

@@ -16,6 +16,49 @@
   roles:
     - security_updates
 
+- name: Configure the application web server and generate internal certificates
+  hosts: app
+  become: true
+  roles:
+    - web
+
+- name: Configure trusted internal CA and host resolution on log senders
+  hosts: bastion:app:db
+  become: true
+  roles:
+    - ca_trust
+
+- name: Configure PostgreSQL database server
+  hosts: db
+  become: true
+  roles:
+    - postgresql
+
+- name: Configure centralized logging receiver
+  hosts: logs
+  become: true
+  roles:
+    - logging
+
+- name: Configure restricted PostgreSQL backup receiver
+  hosts: logs
+  become: true
+  roles:
+    - backup_receiver
+
+- name: Configure PostgreSQL backup automation
+  hosts: db
+  become: true
+  tasks:
+    - name: Install PostgreSQL backup automation
+      ansible.builtin.import_tasks: ../roles/postgresql/tasks/backup_config.yml
+
+- name: Configure centralized logging clients
+  hosts: bastion:app:db
+  become: true
+  roles:
+    - logging_client
+
 - name: Fetch AIDE databases from all infrastructure servers
   hosts: all
   become: true
@@ -28,7 +71,7 @@
   connection: local
   become: false
   tasks:
-    - name: Validate all staged AIDE database files
+    - name: Validate all staged AIDE databases
       ansible.builtin.import_tasks: ../roles/aide_archive/tasks/validate.yml
 
 - name: Archive AIDE databases on logs server
@@ -53,15 +96,3 @@
       ansible.builtin.file:
         path: /tmp/linux-infrastructure-aide
         state: absent
-
-- name: Configure the application web server
-  hosts: app
-  become: true
-  roles:
-    - web
-
-- name: Configure PostgreSQL database server
-  hosts: db
-  become: true
-  roles:
-    - postgresql

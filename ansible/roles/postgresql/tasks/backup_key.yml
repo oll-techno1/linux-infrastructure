@@ -1,0 +1,33 @@
+---
+- name: Create root SSH directory for PostgreSQL backups
+  ansible.builtin.file:
+    path: /root/.ssh
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Generate dedicated PostgreSQL backup SSH key
+  ansible.builtin.command:
+    cmd: ssh-keygen -q -t ed25519 -N '' -f /root/.ssh/pgbackup_ed25519
+    creates: /root/.ssh/pgbackup_ed25519
+
+- name: Set private backup key permissions
+  ansible.builtin.file:
+    path: /root/.ssh/pgbackup_ed25519
+    owner: root
+    group: root
+    mode: '0600'
+
+- name: Set public backup key permissions
+  ansible.builtin.file:
+    path: /root/.ssh/pgbackup_ed25519.pub
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Fetch PostgreSQL backup public key to controller
+  ansible.builtin.fetch:
+    src: /root/.ssh/pgbackup_ed25519.pub
+    dest: /tmp/linux-infrastructure-pgbackup.pub
+    flat: true

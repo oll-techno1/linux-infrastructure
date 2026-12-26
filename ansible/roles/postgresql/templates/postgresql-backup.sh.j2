@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+BACKUP_DIR="/var/backups/postgresql"
+BACKUP_NAME="postgresql-$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
+BACKUP_FILE="${BACKUP_DIR}/${BACKUP_NAME}"
+SSH_KEY="/root/.ssh/pgbackup_ed25519"
+REMOTE_HOST="pgbackup@10.30.2.20"
+
+install -d -o root -g root -m 0700 "$BACKUP_DIR"
+
+# Create a compressed full-cluster dump.
+runuser -u postgres -- pg_dumpall | gzip -c > "$BACKUP_FILE"
+chmod 0600 "$BACKUP_FILE"
+
+# Transfer the backup to the restricted SFTP receiver.
+sftp \
+  -i "$SSH_KEY" \
+  -oBatchMode=yes \
+  -oStrictHostKeyChecking=yes \
+  -oUserKnownHostsFile=/etc/ssh/ssh_known_hosts \
+  "$REMOTE_HOST" <<SFTP
+put "$BACKUP_FILE" "/incoming/$BACKUP_NAME"
+SFTP
+
+# Keep seven days of local backup files.
+find "$BACKUP_DIR" -type f -name 'postgresql-*.sql.gz' -mtime +7 -delete
+
+echo "PostgreSQL backup transferred: $BACKUP_NAME"

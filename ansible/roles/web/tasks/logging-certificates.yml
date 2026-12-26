@@ -1,0 +1,186 @@
+---
+- name: Generate logging server private key
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - genpkey
+      - -algorithm
+      - RSA
+      - -pkeyopt
+      - rsa_keygen_bits:3072
+      - -out
+      - /tmp/linux-infrastructure-pki/logs-01.key
+  args:
+    creates: /tmp/linux-infrastructure-pki/logs-01.key
+  delegate_to: localhost
+  become: false
+
+- name: Generate logging server certificate signing request
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - req
+      - -new
+      - -key
+      - /tmp/linux-infrastructure-pki/logs-01.key
+      - -subj
+      - /CN=logs-01.internal
+      - -out
+      - /tmp/linux-infrastructure-pki/logs-01.csr
+  args:
+    creates: /tmp/linux-infrastructure-pki/logs-01.csr
+  delegate_to: localhost
+  become: false
+
+- name: Create logging server certificate extensions
+  ansible.builtin.copy:
+    dest: /tmp/linux-infrastructure-pki/logs-01.ext
+    mode: '0600'
+    content: |
+      basicConstraints=CA:FALSE
+      keyUsage=digitalSignature,keyEncipherment
+      extendedKeyUsage=serverAuth
+      subjectAltName=DNS:logs-01.internal,DNS:logs-01
+  delegate_to: localhost
+  become: false
+
+- name: Sign logging server certificate
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - x509
+      - -req
+      - -in
+      - /tmp/linux-infrastructure-pki/logs-01.csr
+      - -CA
+      - /tmp/linux-infrastructure-pki/ca.crt
+      - -CAkey
+      - /tmp/linux-infrastructure-pki/ca.key
+      - -CAcreateserial
+      - -out
+      - /tmp/linux-infrastructure-pki/logs-01.crt
+      - -days
+      - '825'
+      - -sha256
+      - -extfile
+      - /tmp/linux-infrastructure-pki/logs-01.ext
+  args:
+    creates: /tmp/linux-infrastructure-pki/logs-01.crt
+  delegate_to: localhost
+  become: false
+
+- name: Generate logging client private keys
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - genpkey
+      - -algorithm
+      - RSA
+      - -pkeyopt
+      - rsa_keygen_bits:3072
+      - -out
+      - "/tmp/linux-infrastructure-pki/{{ item }}.key"
+  args:
+    creates: "/tmp/linux-infrastructure-pki/{{ item }}.key"
+  loop:
+    - bastion-01
+    - app-01
+    - db-01
+  delegate_to: localhost
+  become: false
+
+- name: Generate logging client certificate signing requests
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - req
+      - -new
+      - -key
+      - "/tmp/linux-infrastructure-pki/{{ item }}.key"
+      - -subj
+      - "/CN={{ item }}.internal"
+      - -out
+      - "/tmp/linux-infrastructure-pki/{{ item }}.csr"
+  args:
+    creates: "/tmp/linux-infrastructure-pki/{{ item }}.csr"
+  loop:
+    - bastion-01
+    - app-01
+    - db-01
+  delegate_to: localhost
+  become: false
+
+- name: Create logging client certificate extensions
+  ansible.builtin.copy:
+    dest: "/tmp/linux-infrastructure-pki/{{ item }}.ext"
+    mode: '0600'
+    content: |
+      basicConstraints=CA:FALSE
+      keyUsage=digitalSignature
+      extendedKeyUsage=clientAuth
+      subjectAltName=DNS:{{ item }}.internal,DNS:{{ item }}
+  loop:
+    - bastion-01
+    - app-01
+    - db-01
+  delegate_to: localhost
+  become: false
+
+- name: Sign logging client certificates
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - x509
+      - -req
+      - -in
+      - "/tmp/linux-infrastructure-pki/{{ item }}.csr"
+      - -CA
+      - /tmp/linux-infrastructure-pki/ca.crt
+      - -CAkey
+      - /tmp/linux-infrastructure-pki/ca.key
+      - -CAcreateserial
+      - -out
+      - "/tmp/linux-infrastructure-pki/{{ item }}.crt"
+      - -days
+      - '825'
+      - -sha256
+      - -extfile
+      - "/tmp/linux-infrastructure-pki/{{ item }}.ext"
+  args:
+    creates: "/tmp/linux-infrastructure-pki/{{ item }}.crt"
+  loop:
+    - bastion-01
+    - app-01
+    - db-01
+  delegate_to: localhost
+  become: false
+
+- name: Verify logging server certificate identity and CA
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - verify
+      - -verify_hostname
+      - logs-01.internal
+      - -CAfile
+      - /tmp/linux-infrastructure-pki/ca.crt
+      - /tmp/linux-infrastructure-pki/logs-01.crt
+  delegate_to: localhost
+  become: false
+  changed_when: false
+
+- name: Verify logging client certificates against internal CA
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - verify
+      - -CAfile
+      - /tmp/linux-infrastructure-pki/ca.crt
+      - "/tmp/linux-infrastructure-pki/{{ item }}.crt"
+  loop:
+    - bastion-01
+    - app-01
+    - db-01
+  delegate_to: localhost
+  become: false
+  changed_when: false

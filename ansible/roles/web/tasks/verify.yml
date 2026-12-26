@@ -1,0 +1,34 @@
+---
+- name: Verify application certificate against internal CA
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - verify
+      - -verify_hostname
+      - app-01.internal
+      - -CAfile
+      - /tmp/linux-infrastructure-pki/ca.crt
+      - /tmp/linux-infrastructure-pki/app-01.crt
+  delegate_to: localhost
+  become: false
+  changed_when: false
+
+- name: Inspect application certificate
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - x509
+      - -in
+      - /etc/nginx/ssl/app-01.crt
+      - -noout
+      - -subject
+      - -issuer
+      - -dates
+      - -ext
+      - subjectAltName
+  register: app_certificate_details
+  changed_when: false
+
+- name: Display application certificate details
+  ansible.builtin.debug:
+    var: app_certificate_details.stdout

@@ -1,0 +1,67 @@
+---
+- name: Install rsyslog and its GnuTLS module
+  ansible.builtin.package:
+    name:
+      - rsyslog
+      - rsyslog-gnutls
+    state: present
+
+- name: Create remote log storage directory
+  ansible.builtin.file:
+    path: /var/log/remote
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'
+
+- name: Create rsyslog TLS directory
+  ansible.builtin.file:
+    path: /etc/rsyslog.d/tls
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Install internal CA certificate on logging server
+  ansible.builtin.copy:
+    src: /tmp/linux-infrastructure-pki/ca.crt
+    dest: /etc/rsyslog.d/tls/ca.crt
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Install logging server certificate
+  ansible.builtin.copy:
+    src: /tmp/linux-infrastructure-pki/logs-01.crt
+    dest: /etc/rsyslog.d/tls/logs-01.crt
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Install logging server private key
+  ansible.builtin.copy:
+    src: /tmp/linux-infrastructure-pki/logs-01.key
+    dest: /etc/rsyslog.d/tls/logs-01.key
+    owner: root
+    group: root
+    mode: '0600'
+
+- name: Configure centralized rsyslog TLS receiver
+  ansible.builtin.template:
+    src: rsyslog-server.conf.j2
+    dest: /etc/rsyslog.d/20-remote.conf
+    owner: root
+    group: root
+    mode: '0640'
+  notify: Restart rsyslog
+
+- name: Validate rsyslog receiver configuration
+  ansible.builtin.command:
+    cmd: rsyslogd -N1
+  changed_when: false
+
+- name: Enable and start rsyslog
+  ansible.builtin.service:
+    name: rsyslog
+    enabled: true
+    state: started

@@ -1,0 +1,142 @@
+---
+- name: Create local PKI directory
+  ansible.builtin.file:
+    path: /tmp/linux-infrastructure-pki
+    state: directory
+    mode: '0700'
+  delegate_to: localhost
+  become: false
+
+- name: Generate internal CA private key
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - genpkey
+      - -algorithm
+      - RSA
+      - -pkeyopt
+      - rsa_keygen_bits:4096
+      - -out
+      - /tmp/linux-infrastructure-pki/ca.key
+  args:
+    creates: /tmp/linux-infrastructure-pki/ca.key
+  delegate_to: localhost
+  become: false
+
+- name: Generate internal CA certificate
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - req
+      - -x509
+      - -new
+      - -key
+      - /tmp/linux-infrastructure-pki/ca.key
+      - -sha256
+      - -days
+      - '3650'
+      - -subj
+      - /CN=Linux Infrastructure Internal CA
+      - -out
+      - /tmp/linux-infrastructure-pki/ca.crt
+  args:
+    creates: /tmp/linux-infrastructure-pki/ca.crt
+  delegate_to: localhost
+  become: false
+
+- name: Generate application server private key
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - genpkey
+      - -algorithm
+      - RSA
+      - -pkeyopt
+      - rsa_keygen_bits:3072
+      - -out
+      - /tmp/linux-infrastructure-pki/app-01.key
+  args:
+    creates: /tmp/linux-infrastructure-pki/app-01.key
+  delegate_to: localhost
+  become: false
+
+- name: Generate application certificate signing request
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - req
+      - -new
+      - -key
+      - /tmp/linux-infrastructure-pki/app-01.key
+      - -subj
+      - /CN=app-01.internal
+      - -out
+      - /tmp/linux-infrastructure-pki/app-01.csr
+  args:
+    creates: /tmp/linux-infrastructure-pki/app-01.csr
+  delegate_to: localhost
+  become: false
+
+- name: Create application certificate extensions
+  ansible.builtin.copy:
+    dest: /tmp/linux-infrastructure-pki/app-01.ext
+    mode: '0600'
+    content: |
+      basicConstraints=CA:FALSE
+      keyUsage=digitalSignature,keyEncipherment
+      extendedKeyUsage=serverAuth
+      subjectAltName=DNS:app-01.internal,DNS:app-01
+  delegate_to: localhost
+  become: false
+
+- name: Sign application certificate with internal CA
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - x509
+      - -req
+      - -in
+      - /tmp/linux-infrastructure-pki/app-01.csr
+      - -CA
+      - /tmp/linux-infrastructure-pki/ca.crt
+      - -CAkey
+      - /tmp/linux-infrastructure-pki/ca.key
+      - -CAcreateserial
+      - -out
+      - /tmp/linux-infrastructure-pki/app-01.crt
+      - -days
+      - '825'
+      - -sha256
+      - -extfile
+      - /tmp/linux-infrastructure-pki/app-01.ext
+  args:
+    creates: /tmp/linux-infrastructure-pki/app-01.crt
+  delegate_to: localhost
+  become: false
+
+- name: Create application TLS directory
+  ansible.builtin.file:
+    path: /etc/nginx/ssl
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Install application private key
+  ansible.builtin.copy:
+    src: /tmp/linux-infrastructure-pki/app-01.key
+    dest: /etc/nginx/ssl/app-01.key
+    owner: root
+    group: root
+    mode: '0600'
+
+- name: Install application certificate
+  ansible.builtin.copy:
+    src: /tmp/linux-infrastructure-pki/app-01.crt
+    dest: /etc/nginx/ssl/app-01.crt
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Generate TLS certificate for centralized logging
+  ansible.builtin.import_tasks: logging-certificates.yml

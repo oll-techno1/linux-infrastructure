@@ -1,0 +1,55 @@
+---
+- name: Read the logs server SSH host key
+  ansible.builtin.slurp:
+    src: /etc/ssh/ssh_host_ed25519_key.pub
+  delegate_to: logs-01
+  register: logs_host_key
+
+- name: Pin the logs server SSH host key
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/ssh_known_hosts
+    create: true
+    owner: root
+    group: root
+    mode: '0644'
+    regexp: '^10\.30\.2\.20 '
+    line: "10.30.2.20 {{ (logs_host_key.content | b64decode).split(' ')[:2] | join(' ') }}"
+
+- name: Create local PostgreSQL backup directory
+  ansible.builtin.file:
+    path: /var/backups/postgresql
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Install PostgreSQL backup script
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../roles/postgresql/templates/postgresql-backup.sh.j2"
+    dest: /usr/local/sbin/postgresql-backup.sh
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Install PostgreSQL backup systemd service
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../roles/postgresql/templates/postgresql-backup.service.j2"
+    dest: /etc/systemd/system/postgresql-backup.service
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Install PostgreSQL backup systemd timer
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../roles/postgresql/templates/postgresql-backup.timer.j2"
+    dest: /etc/systemd/system/postgresql-backup.timer
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Enable daily PostgreSQL backup timer
+  ansible.builtin.systemd:
+    name: postgresql-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: true

@@ -14,11 +14,6 @@ resource "aws_route_table" "public" {
     gateway_id = aws_internet_gateway.main.id
   }
 
-  route {
-    ipv6_cidr_block = "::/0"
-    gateway_id      = aws_internet_gateway.main.id
-  }
-
   tags = {
     Name = "linux-infrastructure-public-routes"
   }

@@ -132,6 +132,15 @@ resource "aws_security_group" "db" {
     ipv6_cidr_blocks = ["fd80:30:1:0::20/128"]
   }
 
+  egress {
+    description      = "Send database backups to logs server"
+    from_port        = 22
+    to_port          = 22
+    protocol         = "tcp"
+    cidr_blocks      = ["10.30.2.20/32"]
+    ipv6_cidr_blocks = ["fd80:30:1:0::20/128"]
+  }
+
   tags = {
     Name = "linux-infrastructure-db"
   }
@@ -170,6 +179,14 @@ resource "aws_security_group" "logs" {
     description     = "Log ingestion from db"
     from_port       = 6514
     to_port         = 6514
+    protocol        = "tcp"
+    security_groups = [aws_security_group.db.id]
+  }
+
+  ingress {
+    description     = "SFTP database backups from db"
+    from_port       = 22
+    to_port         = 22
     protocol        = "tcp"
     security_groups = [aws_security_group.db.id]
   }

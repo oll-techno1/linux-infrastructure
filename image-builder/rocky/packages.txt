@@ -1,0 +1,27 @@
+# Firewall
+nftables
+
+# Security auditing
+audit
+
+# File integrity monitoring
+aide
+
+# SELinux
+policycoreutils
+policycoreutils-python-utils
+selinux-policy
+selinux-policy-targeted
+
+# PostgreSQL
+postgresql-server
+
+# Automatic security updates
+dnf-automatic
+
+# Centralized logging with TLS support
+rsyslog
+rsyslog-gnutls
+
+# SSH/SFTP client for off-node backups
+openssh-clients

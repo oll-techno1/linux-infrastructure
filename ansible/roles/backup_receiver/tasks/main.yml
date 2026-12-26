@@ -1,0 +1,109 @@
+---
+- name: Create restricted backup account
+  ansible.builtin.user:
+    name: pgbackup
+    system: true
+    home: /incoming
+    create_home: false
+    shell: /sbin/nologin
+    password_lock: true
+    state: present
+
+- name: Create root-owned SFTP chroot directory
+  ansible.builtin.file:
+    path: /srv/sftp/pgbackup
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Create writable backup upload directory
+  ansible.builtin.file:
+    path: /srv/sftp/pgbackup/incoming
+    state: directory
+    owner: pgbackup
+    group: pgbackup
+    mode: '0750'
+
+- name: Create root-owned SSH authorized keys directory
+  ansible.builtin.file:
+    path: /etc/ssh/authorized_keys
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install PostgreSQL backup public key
+  ansible.builtin.copy:
+    src: /tmp/linux-infrastructure-pgbackup.pub
+    dest: /etc/ssh/authorized_keys/pgbackup
+    owner: root
+    group: root
+    mode: '0600'
+
+- name: Register persistent SELinux context for backup SSH key
+  community.general.sefcontext:
+    target: /etc/ssh/authorized_keys/pgbackup
+    setype: ssh_home_t
+    state: present
+
+- name: Apply SELinux context to backup SSH key
+  ansible.builtin.command:
+    cmd: restorecon -v /etc/ssh/authorized_keys/pgbackup
+  register: backup_key_restorecon
+  changed_when: backup_key_restorecon.stdout != ""
+
+- name: Install backup retention script
+  ansible.builtin.copy:
+    dest: /usr/local/sbin/postgresql-backup-retention.sh
+    owner: root
+    group: root
+    mode: '0750'
+    content: |
+      #!/usr/bin/env bash
+      set -Eeuo pipefail
+      find /srv/sftp/pgbackup/incoming \
+        -type f -name 'postgresql-*.sql.gz' -mtime +14 -delete
+
+- name: Install backup retention systemd service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/postgresql-backup-retention.service
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      [Unit]
+      Description=Remove PostgreSQL backups older than 14 days
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/sbin/postgresql-backup-retention.sh
+      User=root
+      Group=root
+      NoNewPrivileges=true
+      ProtectSystem=full
+      ReadWritePaths=/srv/sftp/pgbackup/incoming
+
+- name: Install backup retention systemd timer
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/postgresql-backup-retention.timer
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      [Unit]
+      Description=Daily PostgreSQL backup retention
+
+      [Timer]
+      OnCalendar=*-*-* 03:00:00 UTC
+      Persistent=true
+
+      [Install]
+      WantedBy=timers.target
+
+- name: Enable daily backup retention timer
+  ansible.builtin.systemd:
+    name: postgresql-backup-retention.timer
+    enabled: true
+    state: started
+    daemon_reload: true

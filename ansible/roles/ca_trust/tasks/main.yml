@@ -1,0 +1,55 @@
+---
+- name: Install internal CA certificate on Ubuntu
+  ansible.builtin.copy:
+    src: /tmp/linux-infrastructure-pki/ca.crt
+    dest: /usr/local/share/ca-certificates/linux-infrastructure-ca.crt
+    owner: root
+    group: root
+    mode: '0644'
+  when: ansible_facts.os_family == "Debian"
+
+- name: Update Ubuntu trusted CA certificates
+  ansible.builtin.command:
+    cmd: update-ca-certificates
+  changed_when: false
+  when: ansible_facts.os_family == "Debian"
+
+- name: Install internal CA certificate on Rocky
+  ansible.builtin.copy:
+    src: /tmp/linux-infrastructure-pki/ca.crt
+    dest: /etc/pki/ca-trust/source/anchors/linux-infrastructure-ca.crt
+    owner: root
+    group: root
+    mode: '0644'
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Update Rocky trusted CA certificates
+  ansible.builtin.command:
+    cmd: update-ca-trust
+  changed_when: false
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Verify internal CA is trusted on Ubuntu
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - verify
+      - -CAfile
+      - /etc/ssl/certs/ca-certificates.crt
+      - /usr/local/share/ca-certificates/linux-infrastructure-ca.crt
+  changed_when: false
+  when: ansible_facts.os_family == "Debian"
+
+- name: Verify internal CA is trusted on Rocky
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - verify
+      - -CAfile
+      - /etc/pki/tls/certs/ca-bundle.crt
+      - /etc/pki/ca-trust/source/anchors/linux-infrastructure-ca.crt
+  changed_when: false
+  when: ansible_facts.os_family == "RedHat"
+
+- name: Configure application hostname resolution
+  ansible.builtin.import_tasks: dns.yml

@@ -1,0 +1,31 @@
+---
+- name: Prepare Rocky Linux 9 base image
+  hosts: all
+  become: true
+
+  vars:
+    rocky_package_manifest: "{{ playbook_dir }}/../packages.txt"
+
+  tasks:
+    - name: Verify the image builder is running Rocky Linux 9
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == "Rocky"
+          - ansible_facts.distribution_major_version == "9"
+        fail_msg: "This image preparation playbook requires Rocky Linux 9."
+
+    - name: Read Rocky package manifest
+      ansible.builtin.set_fact:
+        rocky_packages: >-
+          {{
+            lookup('ansible.builtin.file', rocky_package_manifest)
+            .splitlines()
+            | reject('match', '^\\s*(#|$)')
+            | list
+          }}
+
+    - name: Install required infrastructure packages
+      ansible.builtin.dnf:
+        name: "{{ rocky_packages }}"
+        state: present
+        update_cache: true

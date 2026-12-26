@@ -1,0 +1,67 @@
+---
+- name: Install rsyslog and its GnuTLS module
+  ansible.builtin.package:
+    name:
+      - rsyslog
+      - rsyslog-gnutls
+    state: present
+
+- name: Ensure rsyslog work directory exists
+  ansible.builtin.file:
+    path: /var/spool/rsyslog
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'
+
+- name: Create rsyslog TLS directory
+  ansible.builtin.file:
+    path: /etc/rsyslog.d/tls
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Install internal CA certificate
+  ansible.builtin.copy:
+    src: /tmp/linux-infrastructure-pki/ca.crt
+    dest: /etc/rsyslog.d/tls/ca.crt
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Install this host's logging client certificate
+  ansible.builtin.copy:
+    src: "/tmp/linux-infrastructure-pki/{{ inventory_hostname }}.crt"
+    dest: "/etc/rsyslog.d/tls/{{ inventory_hostname }}.crt"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Install this host's logging client private key
+  ansible.builtin.copy:
+    src: "/tmp/linux-infrastructure-pki/{{ inventory_hostname }}.key"
+    dest: "/etc/rsyslog.d/tls/{{ inventory_hostname }}.key"
+    owner: root
+    group: root
+    mode: '0600'
+
+- name: Install centralized TLS logging forwarding configuration
+  ansible.builtin.template:
+    src: rsyslog-client.conf.j2
+    dest: /etc/rsyslog.d/30-centralized-forwarding.conf
+    owner: root
+    group: root
+    mode: '0640'
+  notify: Restart rsyslog
+
+- name: Validate rsyslog client configuration
+  ansible.builtin.command:
+    cmd: rsyslogd -N1
+  changed_when: false
+
+- name: Enable and start rsyslog
+  ansible.builtin.service:
+    name: rsyslog
+    enabled: true
+    state: started

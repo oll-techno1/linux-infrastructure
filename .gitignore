@@ -22,3 +22,12 @@ crash.*.log
 .DS_Store
 Thumbs.db
 **/.terraform
+
+# Packer generated files
+image-builder/rocky/packer/packer_cache/
+image-builder/rocky/packer/packer.log
+image-builder/rocky/packer/manifest.json
+image-builder/rocky/packer/*.pkrvars.hcl
+
+# Local Packer inventory
+image-builder/rocky/inventory.ini
