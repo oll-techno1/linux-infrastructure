@@ -41,11 +41,28 @@
     group: root
     mode: '0600'
 
+- name: Find custom SELinux context rule for backup SSH key
+  ansible.builtin.shell:
+    cmd: >-
+      semanage fcontext -l -C |
+      grep -F -- '/etc/ssh/authorized_keys/pgbackup'
+  register: backup_fcontext_rule
+  changed_when: false
+  failed_when: false
+
 - name: Register persistent SELinux context for backup SSH key
-  community.general.sefcontext:
-    target: /etc/ssh/authorized_keys/pgbackup
-    setype: ssh_home_t
-    state: present
+  ansible.builtin.command:
+    cmd: semanage fcontext -a -t ssh_home_t /etc/ssh/authorized_keys/pgbackup
+  when: backup_fcontext_rule.stdout == ""
+  changed_when: true
+
+- name: Correct existing SELinux context rule for backup SSH key
+  ansible.builtin.command:
+    cmd: semanage fcontext -m -t ssh_home_t /etc/ssh/authorized_keys/pgbackup
+  when:
+    - backup_fcontext_rule.stdout != ""
+    - "'ssh_home_t' not in backup_fcontext_rule.stdout"
+  changed_when: true
 
 - name: Apply SELinux context to backup SSH key
   ansible.builtin.command:

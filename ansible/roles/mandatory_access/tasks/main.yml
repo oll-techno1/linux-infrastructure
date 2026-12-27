@@ -30,11 +30,27 @@
     state: present
   when: ansible_facts.distribution == "Rocky"
 
-- name: Configure SELinux enforcing mode on Rocky
-  ansible.posix.selinux:
-    policy: targeted
-    state: enforcing
+- name: Configure SELinux enforcing mode persistently on Rocky
+  ansible.builtin.lineinfile:
+    path: /etc/selinux/config
+    regexp: '^SELINUX='
+    line: 'SELINUX=enforcing'
+    backup: true
   when: ansible_facts.distribution == "Rocky"
+
+- name: Check current SELinux mode on Rocky
+  ansible.builtin.command:
+    cmd: getenforce
+  register: selinux_current_mode
+  changed_when: false
+  when: ansible_facts.distribution == "Rocky"
+
+- name: Enable SELinux enforcing mode immediately on Rocky
+  ansible.builtin.command:
+    cmd: setenforce 1
+  when:
+    - ansible_facts.distribution == "Rocky"
+    - selinux_current_mode.stdout == "Permissive"
 
 - name: Verify SELinux enforcing mode on Rocky
   ansible.builtin.command:
