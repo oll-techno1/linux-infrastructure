@@ -38,7 +38,7 @@ This document maps the assignment requirements to the project implementation and
 
 ## Known deviations and remaining work
 
-1. The assignment specifies IPv6 prefix fd30:30::/48, while the current implementation uses fd80:30::/48.
+1. IPv6 addressing uses the required fd30:30::/48 prefix.
 2. The custom Rocky Linux AMI must be built and tested.
 3. Runtime behavior has not yet been verified through a complete deployment.
 4. Extend CI with the remaining requested security and linting checks, then review the workflow.

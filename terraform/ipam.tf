@@ -25,5 +25,5 @@ resource "aws_vpc_ipam_pool" "private_ipv6" {
 
 resource "aws_vpc_ipam_pool_cidr" "private_ipv6" {
   ipam_pool_id = aws_vpc_ipam_pool.private_ipv6.id
-  cidr         = "fd80:30::/48"
+  cidr         = "fd30:30::/48"
 }

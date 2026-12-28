@@ -104,4 +104,4 @@ Deployment is a separate, explicitly approved stage. Before creating AWS resourc
 
 ## Known implementation note
 
-The current Terraform IPv6 prefix is fd80:30::/48, while the assignment brief specifies fd30:30::/48. This difference must be resolved or explicitly justified before final submission.
+The Terraform IPv6 prefix is fd30:30::/48, matching the assignment brief.

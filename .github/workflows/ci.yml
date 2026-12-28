@@ -38,6 +38,59 @@ jobs:
         working-directory: terraform
         run: terraform validate
 
+  tflint:
+    name: TFLint checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@v6
+
+      - name: Initialize TFLint
+        working-directory: terraform
+        run: tflint --init
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Run TFLint
+        working-directory: terraform
+        run: tflint
+
+  tfsec:
+    name: Terraform security scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run tfsec
+        uses: aquasecurity/tfsec-action@v1.0.3
+        with:
+          working_directory: terraform
+
+  checkov:
+    name: Checkov security scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Checkov
+        run: python -m pip install checkov
+
+      - name: Run Checkov
+        run: checkov --directory terraform --framework terraform
+
   ansible:
     name: Ansible syntax checks
     runs-on: ubuntu-latest
@@ -55,7 +108,6 @@ jobs:
         run: python -m pip install ansible-core
 
       - name: Check Ansible playbook syntax
-        working-directory: .
         env:
           ANSIBLE_CONFIG: ansible/ansible.cfg
           ANSIBLE_HOME: /tmp/ansible-home

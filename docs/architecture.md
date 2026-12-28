@@ -114,6 +114,6 @@ The backend is intended to keep infrastructure state separate from the source re
 
 ## 10. Known design deviation
 
-The current Terraform IPv6 prefix is fd80:30::/48. The assignment brief specifies fd30:30::/48.
+The Terraform IPv6 prefix is fd30:30::/48, matching the assignment brief.
 
 This discrepancy must be resolved or documented as an approved deviation before final submission.

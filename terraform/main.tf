@@ -30,7 +30,7 @@ locals {
         aws_security_group.bastion.id
       ]
       private_ip   = "10.30.1.10"
-      ipv6_address = "fd80:30:0:0::10"
+      ipv6_address = "fd30:30:0:0::10"
       public_ip    = true
     }
 
@@ -44,7 +44,7 @@ locals {
         aws_security_group.app.id
       ]
       private_ip   = "10.30.1.20"
-      ipv6_address = "fd80:30:0:0::20"
+      ipv6_address = "fd30:30:0:0::20"
       public_ip    = true
     }
 
@@ -58,7 +58,7 @@ locals {
         aws_security_group.db.id
       ]
       private_ip   = "10.30.2.10"
-      ipv6_address = "fd80:30:1:0::10"
+      ipv6_address = "fd30:30:1:0::10"
       public_ip    = false
     }
 
@@ -72,7 +72,7 @@ locals {
         aws_security_group.logs.id
       ]
       private_ip   = "10.30.2.20"
-      ipv6_address = "fd80:30:1:0::20"
+      ipv6_address = "fd30:30:1:0::20"
       public_ip    = false
     }
   }
