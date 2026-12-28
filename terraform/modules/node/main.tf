@@ -8,6 +8,20 @@ resource "aws_instance" "this" {
   associate_public_ip_address = var.public_ip
   key_name                    = var.key_name
   user_data                   = var.user_data
+  ebs_optimized               = true
+
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+
+  root_block_device {
+    encrypted = true
+  }
+
+  #checkov:skip=CKV_AWS_126:Detailed monitoring adds recurring cost; standard monitoring is retained for this Free Tier project.
+  #checkov:skip=CKV2_AWS_41:Instances do not require AWS API permissions; no IAM role follows least privilege.
 
   tags = {
     Name     = var.name

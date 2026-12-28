@@ -3,6 +3,7 @@ provider "aws" {
 }
 
 resource "aws_vpc" "main" {
+  #checkov:skip=CKV2_AWS_11:VPC Flow Logs may create recurring CloudWatch or S3 costs; host-level audit and centralised logging are configured.
   cidr_block           = "10.30.0.0/16"
   ipv6_ipam_pool_id    = aws_vpc_ipam_pool.private_ipv6.id
   ipv6_netmask_length  = 48
@@ -107,4 +108,14 @@ module "node" {
       }
     })
   })
+}
+
+resource "aws_default_security_group" "default" {
+  vpc_id  = aws_vpc.main.id
+  ingress = []
+  egress  = []
+
+  tags = {
+    Name = "linux-infrastructure-default-deny"
+  }
 }
