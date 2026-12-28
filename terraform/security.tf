@@ -1,3 +1,4 @@
+#tfsec:ignore:aws-ec2-no-public-egress-sgr:Public HTTP/HTTPS egress is required for package updates.
 resource "aws_security_group" "bastion" {
   name        = "linux-infrastructure-bastion"
   description = "Bastion access"
@@ -41,6 +42,8 @@ resource "aws_security_group" "bastion" {
   }
 }
 
+#tfsec:ignore:aws-ec2-no-public-ingress-sgr:Public HTTPS is required for the web application.
+#tfsec:ignore:aws-ec2-no-public-egress-sgr:Public HTTP/HTTPS egress is required for package updates.
 resource "aws_security_group" "app" {
   name        = "linux-infrastructure-app"
   description = "Web server access"

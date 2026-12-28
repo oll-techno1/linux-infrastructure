@@ -2,6 +2,7 @@ provider "aws" {
   region = var.aws_region
 }
 
+#tfsec:ignore:aws-ec2-require-vpc-flow-logs-for-all-vpcs:Flow Logs may create recurring costs; host audit and centralised logging are configured.
 resource "aws_vpc" "main" {
   #checkov:skip=CKV2_AWS_11:VPC Flow Logs may create recurring CloudWatch or S3 costs; host-level audit and centralised logging are configured.
   cidr_block           = "10.30.0.0/16"
