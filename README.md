@@ -105,3 +105,11 @@ Deployment is a separate, explicitly approved stage. Before creating AWS resourc
 ## Known implementation note
 
 The Terraform IPv6 prefix is fd30:30::/48, matching the assignment brief.
+
+## Note on Deployment Testing
+
+Unfortunately, I was unable to complete a live AWS deployment test because the AWS starting credits I had expected to use were unexpectedly unavailable. This prevented me from testing the complete environment on actual AWS infrastructure.
+
+I apologize for this limitation. I have nevertheless completed the available configuration checks, syntax checks, security scans and CI validation. These checks passed, but I cannot claim that the full environment has been verified through a live deployment.
+
+Thank you for your understanding.
